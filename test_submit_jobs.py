@@ -19,6 +19,22 @@ class SubmissionTests(unittest.TestCase):
     def test_valid_contract_preserves_id(self):
         self.assertEqual(self.validate(self.document())[0]['job_id'], 'test-notice-2026')
 
+    def test_single_vacancy_is_eligible(self):
+        doc = self.document()
+        doc['jobs'][0]['vacancy_count'] = 1
+        self.assertEqual(self.validate(doc)[0]['vacancy_count'], 1)
+
+    def test_unknown_vacancy_count_is_allowed_after_review(self):
+        doc = self.document()
+        del doc['jobs'][0]['vacancy_count']
+        self.assertNotIn('vacancy_count', self.validate(doc)[0])
+
+    def test_zero_vacancies_are_rejected(self):
+        doc = self.document()
+        doc['jobs'][0]['vacancy_count'] = 0
+        with self.assertRaisesRegex(ValueError, 'positive integer'):
+            self.validate(doc)
+
     def test_raw_candidates_cannot_be_submitted(self):
         with self.assertRaises(ValueError):
             self.validate({'notices': []})
@@ -57,7 +73,7 @@ class SubmissionTests(unittest.TestCase):
     def test_api_wire_format_and_staging_result(self, opener, verify):
         response = opener.return_value.open.return_value.__enter__.return_value
         response.status = 200
-        response.read.return_value = b'{"inserted":1,"skipped":0,"skipped_ids":[]}'
+        response.read.return_value = b'{\"inserted\":1,\"skipped\":0,\"skipped_ids\":[]}'
         result = send_jobs(self.validate(self.document()), 'test-key')
         request = opener.return_value.open.call_args.args[0]
         self.assertEqual(request.full_url, 'https://kamyabi.in/api/v1/add-jobs')
@@ -72,7 +88,7 @@ class SubmissionTests(unittest.TestCase):
     def test_incomplete_response_is_not_success(self, opener, verify):
         response = opener.return_value.open.return_value.__enter__.return_value
         response.status = 200
-        response.read.return_value = b'{"inserted":0,"skipped":0}'
+        response.read.return_value = b'{\"inserted\":0,\"skipped\":0}'
         with self.assertRaises(ValueError):
             send_jobs(self.validate(self.document()), 'test-key')
 
@@ -88,7 +104,7 @@ class SubmissionTests(unittest.TestCase):
     def test_upsert_counts_are_included(self, opener, verify):
         response = opener.return_value.open.return_value.__enter__.return_value
         response.status = 200
-        response.read.return_value = b'{"inserted":0,"updated":1,"skipped":0}'
+        response.read.return_value = b'{\"inserted\":0,\"updated\":1,\"skipped\":0}'
         self.assertEqual(send_jobs(self.validate(self.document()), 'test-key')['updated'], 1)
 
 
