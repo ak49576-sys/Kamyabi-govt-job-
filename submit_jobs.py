@@ -1,4 +1,4 @@
-""""Validate reviewed records and optionally send them to Kamyabi's pending-job API."""
+"""Validate reviewed records and optionally send them to Kamyabi's pending-job API."""
 import argparse
 import json
 import os
@@ -26,7 +26,7 @@ def valid_url(value):
 
 
 def valid_date(value):
-    if not isinstance(value, str) or not re.fullmatch(r'\\d{4}-\\d{2}-\\d{2}', value):
+    if not isinstance(value, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', value):
         raise ValueError('Dates must be YYYY-MM-DD')
     return date.fromisoformat(value)
 
@@ -109,7 +109,7 @@ def main():
         jobs = validate_document(json.loads(Path(args.file).read_text()))
         if args.submit:
             key = os.environ.get('KAMYABI_API_KEY', '')
-            if not key or any(c in key for c in '\\r\\n'):
+            if not key or any(c in key for c in '\r\n'):
                 raise ValueError('KAMYABI_API_KEY must be set in the secret store')
             result = send_jobs(jobs, key)
         else:
