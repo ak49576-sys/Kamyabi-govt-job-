@@ -1,4 +1,4 @@
-"""Validate reviewed records and optionally send them to Kamyabi's pending-job API."""
+""""Validate reviewed records and optionally send them to Kamyabi's pending-job API."""
 import argparse
 import json
 import os
@@ -26,7 +26,7 @@ def valid_url(value):
 
 
 def valid_date(value):
-    if not isinstance(value, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', value):
+    if not isinstance(value, str) or not re.fullmatch(r'\\d{4}-\\d{2}-\\d{2}', value):
         raise ValueError('Dates must be YYYY-MM-DD')
     return date.fromisoformat(value)
 
@@ -65,8 +65,12 @@ def validate_document(document, today=None):
             raise ValueError('application_last_date must match last_date')
         if 'application_start_date' in job and valid_date(job['application_start_date']) > end:
             raise ValueError('Application start is after the deadline')
-        if 'vacancy_count' in job and (type(job['vacancy_count']) is not int or job['vacancy_count'] < 0):
-            raise ValueError('vacancy_count must be a nonnegative integer')
+        # No minimum-volume filter: a verified one-post recruitment is eligible.
+        # If a count is supplied, zero is invalid; unknown counts should be omitted.
+        if 'vacancy_count' in job and (
+            type(job['vacancy_count']) is not int or job['vacancy_count'] < 1
+        ):
+            raise ValueError('vacancy_count must be a positive integer; omit it when the official notice does not specify a count')
         if 'recruiting_body' in job and (not isinstance(job['recruiting_body'], str) or not job['recruiting_body'].strip()):
             raise ValueError('recruiting_body must be a nonempty string')
         clean.append(dict(job))
@@ -105,7 +109,7 @@ def main():
         jobs = validate_document(json.loads(Path(args.file).read_text()))
         if args.submit:
             key = os.environ.get('KAMYABI_API_KEY', '')
-            if not key or any(c in key for c in '\r\n'):
+            if not key or any(c in key for c in '\\r\\n'):
                 raise ValueError('KAMYABI_API_KEY must be set in the secret store')
             result = send_jobs(jobs, key)
         else:
