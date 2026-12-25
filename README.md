@@ -93,3 +93,12 @@ Credential checking now uses GET https://kamyabi.in/api/v1/status with X-Api-Key
 Submissions now use {"jobs":[...]} and must pass the read-only credential check before any POST. The latest report says the import handler upserts jobs into pending review. This supersedes the earlier duplicate-skip description: review existing job IDs before submitting because upserts may update existing records. No automatic retries are configured. The client accepts inserted/skipped counts and an optional updated count; the actual published response schema still needs a live contract check. Unexpected counts are reported as an unknown submission result, not success; check admin rows before repeating.
 
 Next: publish the Airo site, then rerun Verify Kamyabi API secret on the current revision. A preview sign-in gate or absence of import errors does not prove authenticated live API access. After successful status verification, preview real reviewed jobs before staging them; verify pending state at /admin/jobs and public URLs separately after approval.
+
+
+## Recruitment inclusion policy — no minimum vacancy threshold
+
+Kamyabi does not apply a minimum vacancy-count filter. A verified government or PSU recruitment for **one post** is eligible just like a large recruitment. If the official notice specifies a count, record its exact positive integer; if it does not, omit `vacancy_count` rather than guessing or entering zero. A supplied zero is rejected as invalid.
+
+Contractual, deputation, temporary, project-based and fixed-term engagements may be listed when they are genuine government/PSU opportunities, but the nature of engagement and tenure must be clearly labelled in the title or department field. Never describe these roles as regular/permanent unless the official notice says so.
+
+This policy does not weaken safeguards: official notification review, current deadline validation, duplicate checks, and admin review/public-visibility verification remain mandatory. Raw scraped candidates remain report-only. See [RECRUITMENT-PUBLISHING-POLICY.md](RECRUITMENT-PUBLISHING-POLICY.md).
