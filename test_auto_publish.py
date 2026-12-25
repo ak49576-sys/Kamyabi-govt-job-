@@ -17,6 +17,7 @@ JOB = {
     'last_date': '2026-11-23',
     'application_start_date': '2026-11-02',
     'application_last_date': '2026-11-23',
+    'vacancy_count': 1,
 }
 PENDING = [{
     'jobId': 'sbi-review-test',
@@ -29,6 +30,11 @@ PENDING = [{
 class ApprovalTests(unittest.TestCase):
     def test_basic_match_is_eligible(self):
         self.assertEqual(eligible(JOB, PENDING, date(2026, 11, 2)),
+                         (True, 'basic_checks_passed'))
+
+    def test_single_vacancy_is_not_a_publication_exclusion(self):
+        single = {**JOB, 'vacancy_count': 1}
+        self.assertEqual(eligible(single, PENDING, date(2026, 11, 2)),
                          (True, 'basic_checks_passed'))
 
     def test_placeholder_2099_is_held(self):
