@@ -1,0 +1,40 @@
+name: Kamyabi admin vacancy quality audit (read-only)
+
+on:
+  schedule:
+    - cron: '15 2 * * *' # 07:45 IST daily
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'audit_admin_jobs.py'
+      - 'test_audit_admin_jobs.py'
+      - '.github/workflows/admin-job-quality-audit.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test read-only admin audit
+        run: |
+          python -m unittest -v test_audit_admin_jobs.py
+          python -m py_compile audit_admin_jobs.py test_audit_admin_jobs.py
+      - name: Audit approved and pending admin records (read-only)
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        env:
+          KAMYABI_ADMIN_API_KEY: ${{ secrets.KAMYABI_ADMIN_API_KEY }}
+        run: python audit_admin_jobs.py
+      - name: Upload admin quality report
+        if: ${{ always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: kamyabi-admin-quality-audit
+          path: output/job-quality/admin-job-audit.json
+          if-no-files-found: warn
+          retention-days: 30
